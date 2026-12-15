@@ -19,9 +19,6 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
 
-env:
-  DEPENDENCIESKEY: "node_modules_cache"
-
 # The first job test is also pretty straigt forward, I had some syntax problems with ./script or /script
 jobs:
   test:
@@ -52,7 +49,6 @@ jobs:
   build:
     needs: test
     permissions:
-      pages: write
       contents: read
     runs-on: ubuntu-latest
     steps:
@@ -75,6 +71,7 @@ jobs:
     needs: build
     permissions:
       issues: write
+      pages: write
       id-token: write
     runs-on: ubuntu-latest
     environment:
