@@ -60,7 +60,17 @@ jobs:
           path: node_modules
           key: ${{ env.DEPENDENCIESKEY }}
       - env:
-          PATH_PREFIX: /${{ github.repository }}/
-        run: npm ci && npx @11ty/eleventy --pathprefix="${{ env.PATH_PREFIX }}"
+          PATH_PREFIX: /${{ github.event.repository.name }}/
+        run: npm ci && npm run prod
       - uses: actions/upload-pages-artifact@v4
         with: { path: _site }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v4
+      - uses: actions/download-pages-artifact@v4
+        with: { path: _site }
+      - run: |
+          gh pages deploy --source _site --token ${{ secrets.GITHUB_TOKEN }}
