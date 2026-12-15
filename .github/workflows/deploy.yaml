@@ -22,6 +22,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write
 
 env:
   DEPENDENCIESKEY: "node_modules_cache"
@@ -74,13 +75,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to github pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
-      - uses: actions/configure-pages@v4
-        with: { source: _site }
-      - name: Create deployment status issue
-        if: always()
+      - if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
