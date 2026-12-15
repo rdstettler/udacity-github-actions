@@ -19,7 +19,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  URL_CHECKER_TIMEOUT: 30
   DEPENDENCIESKEY: "node_modules_cache"
 
 jobs:
@@ -34,13 +33,14 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: node_modules
-          key: $DEPENDENCIESKEY
+          key: ${{ env.DEPENDENCIESKEY }}
 
       # Use ci for faster installation
       - run: npm ci
       - run: npm run lint:all
-      - run: |
-          node /script/url-checker.js -t $URL_CHECKER_TIMEOUT
+      - env:
+          URL_CHECKER_TIMEOUT: ${{ vars.URL_CHECKER_TIMEOUT }}
+        run: node ./script/url-checker.js -t "$URL_CHECKER_TIMEOUT"
 
   
   build:
@@ -55,4 +55,4 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: node_modules
-          key: $DEPENDENCIESKEY
+          key: ${{ env.DEPENDENCIESKEY }}
