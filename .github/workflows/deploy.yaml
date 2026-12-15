@@ -19,7 +19,9 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  contents: read
   pages: write
+  id-token: write
 
 env:
   DEPENDENCIESKEY: "node_modules_cache"
@@ -70,7 +72,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/configure-pages@v4
-      - uses: actions/download-pages-artifact@v4
-        with: { path: _site }
-      - run: |
-          gh pages deploy --source _site --token ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/deploy-pages@v4
+        with: { source: _site }
+      - name: Create deployment status issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          DATE=$(date +%Y-%m-%d)
+          if [ "${{ job.status }}" = "success" ]; then
+            STATUS="succeeded"
+          else
+            STATUS="failed"
+          fi
+          URL="${PAGE_URL:-https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/}"
+          gh issue create \
+            --title "$DATE - Deployment: $STATUS" \
+            --body "URL: $URL"
