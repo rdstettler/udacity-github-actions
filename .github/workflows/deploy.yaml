@@ -18,6 +18,9 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
 
+permissions:
+  pages: write
+
 env:
   DEPENDENCIESKEY: "node_modules_cache"
 
@@ -47,6 +50,8 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
+      - env:
+          PATH_PREFIX: /${{ github.repository }}/
       - uses: actions/configure-pages@v4
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,3 +61,6 @@ jobs:
         with:
           path: node_modules
           key: ${{ env.DEPENDENCIESKEY }}
+      - run: npm ci && npx @11ty/eleventy --pathprefix="${{ env.PATH_PREFIX }}"
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: _site }
