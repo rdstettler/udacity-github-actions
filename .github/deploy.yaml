@@ -1,0 +1,62 @@
+name: Deploy Workflow
+
+run-name: Simple CI/CD Pipeline
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - ".gitignore"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "LICENSE"
+  pull-request:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  URL_CHECKER_TIMEOUT: 30
+  DEPENDENCIESKEY: "node_modules_cache"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: $DEPENDENCIESKEY
+
+      # Use ci for faster installation
+      - run: npm ci
+      - run: npm run lint:all
+      - run: |
+          node .script/url-checker.js -t $URL_CHECKER_TIMEOUT
+
+  
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules
+          key: $DEPENDENCIESKEY
+
+
+  deploy:
+  
