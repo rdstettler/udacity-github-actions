@@ -25,7 +25,8 @@ env:
 # The first job test is also pretty straigt forward, I had some syntax problems with ./script or /script
 jobs:
   test:
-    contents: read
+    permissions:
+      contents: read
     env:
       URL_CHECKER_TIMEOUT: ${{ vars.URL_CHECKER_TIMEOUT }}
     runs-on: ubuntu-latest
