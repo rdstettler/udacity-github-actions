@@ -2,6 +2,7 @@ name: Deploy Workflow
 
 run-name: Simple CI/CD Pipeline
 
+# This part was pretty easy, I failed at first because I wrote pull-request instead of pull_request
 on:
   push:
     branches: ["main"]
@@ -18,17 +19,15 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-  issues: write
-
 env:
   DEPENDENCIESKEY: "node_modules_cache"
 
+# The first job test is also pretty straigt forward, I had some syntax problems with ./script or /script
 jobs:
   test:
+    contents: read
+    env:
+      URL_CHECKER_TIMEOUT: ${{ vars.URL_CHECKER_TIMEOUT }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,21 +35,24 @@ jobs:
         with:
           node-version: 18
           cache: 'npm'
-      - uses: actions/cache@v4
+      - id: cache-set
+        uses: actions/cache@v4
         with:
           path: node_modules
-          key: ${{ env.DEPENDENCIESKEY }}
+          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
 
       # Use ci for faster installation
-      - run: npm ci
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: npm ci
       - run: npm run lint:all
-      - env:
-          URL_CHECKER_TIMEOUT: ${{ vars.URL_CHECKER_TIMEOUT }}
-        run: node ./script/url-checker.js -t "$URL_CHECKER_TIMEOUT"
+  # Also very straigt forward though I had to change the code in package as an older version of pagefind
+      - run: node ./script/url-checker.js -t "$URL_CHECKER_TIMEOUT"
 
-  
   build:
     needs: test
+    permissions:
+      pages: write
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/configure-pages@v4
@@ -58,10 +60,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 18
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/@v4
         with:
           path: node_modules
-          key: ${{ env.DEPENDENCIESKEY }}
+          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
       - env:
           PATH_PREFIX: /${{ github.event.repository.name }}/
         run: npm ci && npm run prod
@@ -70,17 +72,23 @@ jobs:
 
   deploy:
     needs: build
+    permissions:
+      issues: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - id: Explicit-download-artifact
+        uses: actions/download-artifact@v4
       - id: deployment
         uses: actions/deploy-pages@v4
       - if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          # this was below was difficult, had some AI support here
         run: |
           DATE=$(date +%Y-%m-%d)
           if [ "${{ job.status }}" = "success" ]; then
