@@ -3,16 +3,16 @@ name: Deploy Workflow
 run-name: Simple CI/CD Pipeline
 
 on:
-  #push:
-  #  branches: ["main"]
-  #  paths-ignore:
-  #    - ".gitignore"
-  #    - "README.md"
-  #    - "CONTRIBUTING.md"
-  #    - "LICENSE"
-  #pull-request:
-  #  branches: ["main"]
-  #workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - ".gitignore"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "LICENSE"
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}
@@ -56,5 +56,3 @@ jobs:
         with:
           path: node_modules
           key: $DEPENDENCIESKEY
-
-
