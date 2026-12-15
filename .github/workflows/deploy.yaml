@@ -40,7 +40,7 @@ jobs:
       - run: npm ci
       - run: npm run lint:all
       - run: |
-          node .script/url-checker.js -t $URL_CHECKER_TIMEOUT
+          node /script/url-checker.js -t $URL_CHECKER_TIMEOUT
 
   
   build:
